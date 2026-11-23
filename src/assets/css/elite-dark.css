@@ -1,0 +1,47 @@
+﻿:root {
+  --bg-main: #0b0e17;
+  --bg-sidebar: #111524;
+  --bg-card: #151a2e;
+  --bg-input: #1c223b;
+  --accent-green: #10d8a0;
+  --accent-purple: #8b5cf6;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #232b47;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background-color: var(--bg-main); color: var(--text-main); font-family: 'Segoe UI', system-ui, sans-serif; }
+.layout-container { display: flex; min-height: 100vh; }
+.sidebar { width: 250px; background-color: var(--bg-sidebar); border-right: 1px solid var(--border-color); padding: 24px 16px; display: flex; flex-direction: column; }
+.brand-logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 2px; margin-bottom: 32px; padding-left: 12px; }
+.brand-logo span:first-child { color: #ffffff; }
+.brand-logo span:last-child { color: var(--accent-green); }
+.sidebar-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); letter-spacing: 1.2px; margin-bottom: 12px; padding-left: 12px; }
+.nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; margin-bottom: 6px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-muted); font-size: 0.95rem; cursor: pointer; text-align: left; }
+.nav-btn:hover { background-color: rgba(255, 255, 255, 0.04); color: #ffffff; }
+.nav-btn.active { background: linear-gradient(90deg, rgba(139, 92, 246, 0.18) 0%, rgba(16, 216, 160, 0.08) 100%); border-color: rgba(139, 92, 246, 0.4); color: #ffffff; font-weight: 600; }
+.nav-dot { width: 7px; height: 7px; border-radius: 50%; background-color: var(--accent-green); }
+.main-content { flex: 1; padding: 36px 48px; overflow-y: auto; }
+.section-tag { color: var(--accent-green); font-family: monospace; font-size: 0.85rem; margin-bottom: 4px; }
+.page-title { font-size: 1.9rem; font-weight: 700; margin-bottom: 6px; }
+.page-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; }
+.progress-bar-line { height: 3px; background-color: var(--border-color); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+.progress-bar-fill { width: 35%; height: 100%; background-color: var(--accent-green); }
+.filters-row { display: flex; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+.dark-input, .dark-select { background-color: var(--bg-input); border: 1px solid var(--border-color); color: #ffffff; padding: 10px 16px; border-radius: 8px; font-size: 0.92rem; outline: none; }
+.dark-input:focus, .dark-select:focus { border-color: var(--accent-green); }
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+.game-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; }
+.game-img-wrap { position: relative; width: 100%; height: 155px; border-radius: 10px; overflow: hidden; background-color: #1c233d; margin-bottom: 14px; }
+.game-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+.fav-btn { position: absolute; top: 10px; right: 10px; background: rgba(11, 14, 23, 0.75); border: 1px solid var(--border-color); color: #ffffff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.fav-btn.is-fav { color: #ff4d6d; border-color: #ff4d6d; }
+.game-meta { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 4px; }
+.game-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
+.game-price { font-size: 1.1rem; font-weight: 800; color: var(--accent-green); margin-bottom: 14px; }
+.btn-green { background-color: var(--accent-green); color: #062119; font-weight: 700; border: none; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+.btn-green:hover { opacity: 0.9; }
+.panel-box { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 24px; }
+.badge-status { padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+.badge-prep { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.badge-env { background: rgba(139, 92, 246, 0.2); color: #a78bfa; }
