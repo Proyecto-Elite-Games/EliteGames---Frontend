@@ -1,9 +1,21 @@
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import A_Dashboard from "./A_Dashboard";
 import A_Pedidos from "./A_Pedidos";
 import A_Videojuegos from "./A_Videojuegos";
 import A_Usuarios from "./A_Usuarios";
 import A_Reportes from "./A_Reportes";
+
+const RAW_API_URL =
+  (typeof import.meta !== "undefined" &&
+    import.meta.env &&
+    import.meta.env.VITE_API_URL) ||
+  "http://127.0.0.1:8000";
+
+const CLEAN_BASE = String(RAW_API_URL).replace(/\/+$/, "");
+const API_LOGOUT_URL = CLEAN_BASE.endsWith("/api/v1")
+  ? `${CLEAN_BASE}/auth/logout`
+  : `${CLEAN_BASE}/api/v1/auth/logout`;
 
 function leerUsuarioSesion() {
   try {
@@ -57,7 +69,9 @@ function obtenerNombreAdmin(user) {
 }
 
 export default function A_index() {
+  const navigate = useNavigate();
   const [vista, setVista] = useState("dashboard");
+  const [cerrandoSesion, setCerrandoSesion] = useState(false);
 
   const datosAdmin = useMemo(() => {
     const user = leerUsuarioSesion();
@@ -75,6 +89,35 @@ export default function A_index() {
       rolEtiqueta,
     };
   }, []);
+
+  const manejarCerrarSesion = async (e) => {
+    e.preventDefault();
+    if (cerrandoSesion) return;
+    setCerrandoSesion(true);
+
+    const token =
+      localStorage.getItem("access_token") || localStorage.getItem("token");
+
+    try {
+      if (token) {
+        await fetch(API_LOGOUT_URL, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }
+    } catch {
+      // Aunque falle la red, limpiamos la sesión local para salir con seguridad
+    } finally {
+      localStorage.removeItem("usuario_elite");
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("token_type");
+      localStorage.removeItem("token");
+      setCerrandoSesion(false);
+      navigate("/login");
+    }
+  };
 
   return (
     <div
@@ -216,7 +259,9 @@ export default function A_index() {
                 width: "100%",
                 padding: "12px 16px",
                 backgroundColor:
-                  vista === "dashboard" ? "rgba(168, 85, 247, 0.14)" : "transparent",
+                  vista === "dashboard"
+                    ? "rgba(168, 85, 247, 0.14)"
+                    : "transparent",
                 color: vista === "dashboard" ? "#c084fc" : "#9ca3af",
                 borderRadius: "10px",
                 fontWeight: "600",
@@ -272,7 +317,9 @@ export default function A_index() {
                 width: "100%",
                 padding: "12px 16px",
                 backgroundColor:
-                  vista === "usuarios" ? "rgba(168, 85, 247, 0.14)" : "transparent",
+                  vista === "usuarios"
+                    ? "rgba(168, 85, 247, 0.14)"
+                    : "transparent",
                 color: vista === "usuarios" ? "#c084fc" : "#9ca3af",
                 borderRadius: "10px",
                 fontWeight: "600",
@@ -299,7 +346,9 @@ export default function A_index() {
                 width: "100%",
                 padding: "12px 16px",
                 backgroundColor:
-                  vista === "pedidos" ? "rgba(168, 85, 247, 0.14)" : "transparent",
+                  vista === "pedidos"
+                    ? "rgba(168, 85, 247, 0.14)"
+                    : "transparent",
                 color: vista === "pedidos" ? "#c084fc" : "#9ca3af",
                 borderRadius: "10px",
                 fontWeight: "600",
@@ -326,7 +375,9 @@ export default function A_index() {
                 width: "100%",
                 padding: "12px 16px",
                 backgroundColor:
-                  vista === "reportes" ? "rgba(168, 85, 247, 0.14)" : "transparent",
+                  vista === "reportes"
+                    ? "rgba(168, 85, 247, 0.14)"
+                    : "transparent",
                 color: vista === "reportes" ? "#c084fc" : "#9ca3af",
                 borderRadius: "10px",
                 fontWeight: "600",
@@ -346,13 +397,10 @@ export default function A_index() {
         </div>
 
         <div>
-          <a
-            href="/login"
-            onClick={() => {
-              localStorage.removeItem("usuario_elite");
-              localStorage.removeItem("access_token");
-              localStorage.removeItem("token_type");
-            }}
+          <button
+            type="button"
+            disabled={cerrandoSesion}
+            onClick={manejarCerrarSesion}
             className="admin-logout-hover"
             style={{
               display: "block",
@@ -363,14 +411,14 @@ export default function A_index() {
               color: "#f87171",
               border: "1px solid rgba(239, 68, 68, 0.2)",
               borderRadius: "10px",
-              textDecoration: "none",
               fontWeight: "600",
               fontSize: "14px",
+              cursor: cerrandoSesion ? "not-allowed" : "pointer",
               boxSizing: "border-box",
             }}
           >
-            Cerrar sesión
-          </a>
+            {cerrandoSesion ? "Cerrando sesión..." : "Cerrar sesión"}
+          </button>
         </div>
       </aside>
 
@@ -383,7 +431,6 @@ export default function A_index() {
           boxSizing: "border-box",
         }}
       >
-        {/* Cabecera común */}
         <header
           style={{
             display: "flex",
@@ -422,10 +469,19 @@ export default function A_index() {
                 Sistema en línea
               </span>
             </div>
-            <h1 className="admin-glow-title" style={{ fontSize: "28px", margin: 0, fontWeight: "800" }}>
+            <h1
+              className="admin-glow-title"
+              style={{ fontSize: "28px", margin: 0, fontWeight: "800" }}
+            >
               Hola, {datosAdmin.primerNombre}
             </h1>
-            <p style={{ color: "#9ca3af", fontSize: "13px", margin: "4px 0 0 0" }}>
+            <p
+              style={{
+                color: "#9ca3af",
+                fontSize: "13px",
+                margin: "4px 0 0 0",
+              }}
+            >
               Panel de administración centralizado de Elite Games.
             </p>
           </div>
@@ -478,7 +534,6 @@ export default function A_index() {
           </div>
         </header>
 
-        {/* Línea de Gradiente Turquesa/Morado elegante */}
         <div
           style={{
             height: "2px",
@@ -488,7 +543,6 @@ export default function A_index() {
           }}
         ></div>
 
-        {/* RENDERIZADO DE MÓDULOS SEPARADOS */}
         {vista === "dashboard" && <A_Dashboard />}
         {vista === "videojuegos" && <A_Videojuegos />}
         {vista === "usuarios" && <A_Usuarios />}

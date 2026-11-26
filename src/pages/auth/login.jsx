@@ -3,8 +3,21 @@ import { useNavigate, Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import "../../assets/css/elite-dark.css";
 
-const API_LOGIN_URL = "http://127.0.0.1:8000/api/v1/auth/login";
-const API_ME_URL = "http://127.0.0.1:8000/api/v1/auth/me";
+const API_BASE =
+  (typeof import.meta !== "undefined" &&
+    import.meta.env &&
+    import.meta.env.VITE_API_URL) ||
+  "http://127.0.0.1:8000";
+
+const API_LOGIN_URL = `${API_BASE}/api/v1/auth/login`;
+const API_ME_URL = `${API_BASE}/api/v1/auth/me`;
+
+const ALLOWED_EMAIL_DOMAINS = ["@gmail.com", "@outlook.com", "@hotmail.com"];
+
+function esCorreoPermitido(email) {
+  const lower = String(email || "").trim().toLowerCase();
+  return ALLOWED_EMAIL_DOMAINS.some((domain) => lower.endsWith(domain));
+}
 
 function extraerNombreDeObjeto(obj) {
   if (!obj || typeof obj !== "object") return "";
@@ -42,10 +55,8 @@ export default function Login() {
   const [bannerExito, setBannerExito] = useState("");
   const [cargando, setCargando] = useState(false);
 
-  // Cuando quieras poner una imagen en el logo circular, coloca aquí su URL o import
   const imagenLogoUrl = "";
 
-  // Limpia siempre los campos al cargar la vista de login
   useEffect(() => {
     setForm({ usuario: "", password: "" });
     setVerPassword(false);
@@ -64,6 +75,18 @@ export default function Login() {
         icon: "warning",
         title: "Campos incompletos",
         text: "Por favor ingresa tu correo y tu contraseña.",
+        background: "#131826",
+        color: "#ffffff",
+        confirmButtonColor: "#7c3aed",
+      });
+      return;
+    }
+
+    if (!esCorreoPermitido(entradaEmail)) {
+      Swal.fire({
+        icon: "warning",
+        title: "Dominio no permitido",
+        text: "Usa un correo válido (@gmail.com, @outlook.com o @hotmail.com).",
         background: "#131826",
         color: "#ffffff",
         confirmButtonColor: "#7c3aed",
@@ -93,7 +116,7 @@ export default function Login() {
           title: "Credenciales incorrectas",
           text:
             data.detail ||
-            "El correo/usuario o la contraseña no son correctos. Verifica tus datos e inténtalo de nuevo.",
+            "El correo o la contraseña no son correctos. Verifica tus datos e inténtalo de nuevo.",
           background: "#131826",
           color: "#ffffff",
           confirmButtonColor: "#7c3aed",
@@ -133,7 +156,6 @@ export default function Login() {
         payload = {};
       }
 
-      // Intenta obtener los datos completos del usuario desde /api/v1/auth/me si existe
       let perfilMe = {};
       try {
         const meResponse = await fetch(API_ME_URL, {
@@ -163,22 +185,16 @@ export default function Login() {
         data.rol ||
         payload.role ||
         payload.rol ||
-        "";
+        "CLIENTE";
 
-      const esAdmin =
-        esRolAdministrador(rolDetectado) ||
-        entradaEmail.toLowerCase() === "pertuz@gmail.com" ||
-        entradaEmail.toLowerCase() === "pedro@gmail.com";
-
-      const rolNormalizado = esAdmin
-        ? String(rolDetectado || "SUPER_ADMIN").toUpperCase()
-        : String(rolDetectado || "USUARIO").toUpperCase();
+      const esAdmin = esRolAdministrador(rolDetectado);
+      const rolNormalizado = String(rolDetectado).toUpperCase();
 
       const nombreVisible =
         extraerNombreDeObjeto(userObj) ||
         extraerNombreDeObjeto(data) ||
         entradaEmail.split("@")[0] ||
-        "Administrador";
+        "Usuario";
 
       const correoUsuario = userObj.email || entradaEmail;
 
@@ -212,12 +228,12 @@ export default function Login() {
         } else {
           navigate("/tienda");
         }
-      }, 1200);
-    } catch (error) {
+      }, 1000);
+    } catch {
       Swal.fire({
         icon: "error",
         title: "Error de conexión",
-        text: "No se pudo conectar con http://127.0.0.1:8000. Verifica que el backend esté encendido y que CORS permita http://localhost:5173.",
+        text: `No se pudo conectar con ${API_BASE}. Verifica que el backend esté encendido y que CORS permita http://localhost:5173.`,
         background: "#131826",
         color: "#ffffff",
         confirmButtonColor: "#7c3aed",
@@ -229,10 +245,10 @@ export default function Login() {
 
   const autoCompletar = (tipo) => {
     if (tipo === "admin") {
-      setForm({ usuario: "pedro@gmail.com", password: "pedro@142415" });
+      setForm({ usuario: "palaciopertuz41@gmail.com", password: "" });
     }
     if (tipo === "usuario") {
-      setForm({ usuario: "santiago@elitegames.com", password: "user123" });
+      setForm({ usuario: "elitegamessena@gmail.com", password: "" });
     }
   };
 
@@ -588,14 +604,14 @@ export default function Login() {
           <form onSubmit={manejarSubmit} autoComplete="off" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div>
               <label style={{ display: "block", color: "#cbd5e1", fontSize: "0.82rem", marginBottom: "6px" }}>
-                Correo o usuario
+                Correo electrónico
               </label>
               <input
-                type="text"
+                type="email"
                 name="eg_login_user"
                 autoComplete="off"
                 required
-                placeholder="Ej. pedro@gmail.com"
+                placeholder="Ej. palaciopertuz41@gmail.com"
                 value={form.usuario}
                 onChange={(e) => setForm({ ...form, usuario: e.target.value })}
                 style={{
@@ -674,7 +690,7 @@ export default function Login() {
 
           <div style={{ marginTop: "20px", borderTop: "1px dashed rgba(255,255,255,0.1)", paddingTop: "16px" }}>
             <span style={{ fontSize: "0.78rem", color: "#94a3b8", display: "block", marginBottom: "8px" }}>
-              Cuentas de prueba (clic para autocompletar):
+              Autocompletar correo registrado:
             </span>
             <div style={{ display: "flex", gap: "8px" }}>
               <button
