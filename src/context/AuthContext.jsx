@@ -22,15 +22,31 @@ const nombresRoles = {
   5: "administrador",
 };
 
+function construirNombreUsuario(usuario) {
+  if (!usuario) return "";
+  if (usuario.nombre && String(usuario.nombre).trim()) {
+    return String(usuario.nombre).trim();
+  }
+  const combinado = [usuario.first_name, usuario.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  return combinado || usuario.usuario || usuario.email || "";
+}
+
 function adaptarPerfil(usuario) {
   if (!usuario) return null;
 
+  const rolOriginal = usuario.rol ?? usuario.role;
+  const nombreNormalizado = construirNombreUsuario(usuario);
+
   return {
     ...usuario,
+    nombre: nombreNormalizado,
     rol:
-      nombresRoles[usuario.rol] ||
-      nombresRoles[Number(usuario.rol)] ||
-      String(usuario.rol || "").toLowerCase(),
+      nombresRoles[rolOriginal] ||
+      nombresRoles[Number(rolOriginal)] ||
+      String(rolOriginal || "").toLowerCase(),
   };
 }
 

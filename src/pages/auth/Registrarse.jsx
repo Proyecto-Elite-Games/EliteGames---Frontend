@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import "../../assets/css/elite-dark.css";
+import "../../assets/css/pages/auth.css";
 
 const API_BASE =
   (typeof import.meta !== "undefined" &&
@@ -17,7 +18,6 @@ const DOMINIOS_PERMITIDOS = ["@gmail.com", "@outlook.com", "@hotmail.com"];
 export default function Registrarse() {
   const navigate = useNavigate();
 
-  // Paso 1: formulario de registro | Paso 2: verificación con código de 6 dígitos
   const [paso, setPaso] = useState(1);
   const [cargando, setCargando] = useState(false);
 
@@ -236,103 +236,25 @@ export default function Registrarse() {
     }
   };
 
-  const inputStyle = {
-    width: "100%",
-    padding: "10px 14px",
-    backgroundColor: "#1a2236",
-    border: "1px solid rgba(255,255,255,0.1)",
-    borderRadius: "8px",
-    color: "#fff",
-    outline: "none",
-    fontSize: "0.9rem",
-    boxSizing: "border-box",
-  };
-
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        backgroundColor: "#0b0f19",
-        fontFamily: "Inter, sans-serif",
-        width: "100%",
-        padding: "20px",
-        boxSizing: "border-box",
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "480px",
-          backgroundColor: "#131826",
-          padding: "40px",
-          borderRadius: "16px",
-          border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
-        }}
-      >
-        <div
-          style={{
-            fontSize: "1.4rem",
-            fontWeight: "900",
-            letterSpacing: "1px",
-            marginBottom: "8px",
-            textAlign: "center",
-          }}
-        >
-          <span style={{ color: "#fff" }}>ELITE</span>
-          <span style={{ color: "#00ff66" }}>GAMES</span>
+    <div className="register-page-root">
+      <div className="register-card">
+        <div className="register-brand">
+          <span className="auth-brand-white">ELITE</span>
+          <span className="auth-brand-accent">GAMES</span>
         </div>
 
         {paso === 1 ? (
           <>
-            <h2
-              style={{
-                color: "#fff",
-                fontSize: "1.2rem",
-                fontWeight: "700",
-                textAlign: "center",
-                marginBottom: "4px",
-              }}
-            >
-              Crea tu cuenta
-            </h2>
-            <p
-              style={{
-                color: "#94a3b8",
-                fontSize: "0.82rem",
-                textAlign: "center",
-                marginBottom: "24px",
-              }}
-            >
+            <h2 className="register-title">Crea tu cuenta</h2>
+            <p className="register-subtitle">
               Usa un correo @gmail.com, @outlook.com o @hotmail.com
             </p>
 
-            <form
-              onSubmit={manejarRegistro}
-              autoComplete="off"
-              style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "10px",
-                }}
-              >
+            <form onSubmit={manejarRegistro} autoComplete="off" className="register-form">
+              <div className="register-name-grid">
                 <div>
-                  <label
-                    style={{
-                      display: "block",
-                      color: "#cbd5e1",
-                      fontSize: "0.78rem",
-                      marginBottom: "6px",
-                    }}
-                  >
-                    Nombre
-                  </label>
+                  <label className="register-label">Nombre</label>
                   <input
                     type="text"
                     name="eg_reg_first_name"
@@ -343,20 +265,11 @@ export default function Registrarse() {
                     onChange={(e) =>
                       setForm({ ...form, first_name: e.target.value })
                     }
-                    style={inputStyle}
+                    className="register-input"
                   />
                 </div>
                 <div>
-                  <label
-                    style={{
-                      display: "block",
-                      color: "#cbd5e1",
-                      fontSize: "0.78rem",
-                      marginBottom: "6px",
-                    }}
-                  >
-                    Apellido
-                  </label>
+                  <label className="register-label">Apellido</label>
                   <input
                     type="text"
                     name="eg_reg_last_name"
@@ -367,22 +280,13 @@ export default function Registrarse() {
                     onChange={(e) =>
                       setForm({ ...form, last_name: e.target.value })
                     }
-                    style={inputStyle}
+                    className="register-input"
                   />
                 </div>
               </div>
 
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    color: "#cbd5e1",
-                    fontSize: "0.78rem",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Correo electrónico
-                </label>
+                <label className="register-label">Correo electrónico</label>
                 <input
                   type="email"
                   name="eg_reg_email"
@@ -391,21 +295,12 @@ export default function Registrarse() {
                   placeholder="nombre@gmail.com o @outlook.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  style={inputStyle}
+                  className="register-input"
                 />
               </div>
 
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    color: "#cbd5e1",
-                    fontSize: "0.78rem",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Teléfono
-                </label>
+                <label className="register-label">Teléfono</label>
                 <input
                   type="tel"
                   name="eg_reg_phone"
@@ -414,21 +309,12 @@ export default function Registrarse() {
                   placeholder="Ej. 3001234567"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  style={inputStyle}
+                  className="register-input"
                 />
               </div>
 
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    color: "#cbd5e1",
-                    fontSize: "0.78rem",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Contraseña
-                </label>
+                <label className="register-label">Contraseña</label>
                 <input
                   type="password"
                   name="eg_reg_pass"
@@ -439,27 +325,14 @@ export default function Registrarse() {
                   onChange={(e) =>
                     setForm({ ...form, password: e.target.value })
                   }
-                  style={inputStyle}
+                  className="register-input"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={cargando}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  background:
-                    "linear-gradient(135deg, #00ff66 0%, #00cc52 100%)",
-                  color: "#0b0f19",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontWeight: "700",
-                  cursor: cargando ? "not-allowed" : "pointer",
-                  opacity: cargando ? 0.75 : 1,
-                  marginTop: "6px",
-                  fontSize: "0.9rem",
-                }}
+                className={`register-submit-btn${cargando ? " is-loading" : ""}`}
               >
                 {cargando ? "Enviando código..." : "Continuar"}
               </button>
@@ -467,43 +340,15 @@ export default function Registrarse() {
           </>
         ) : (
           <>
-            <h2
-              style={{
-                color: "#fff",
-                fontSize: "1.2rem",
-                fontWeight: "700",
-                textAlign: "center",
-                marginBottom: "6px",
-              }}
-            >
-              Verifica tu correo
-            </h2>
-            <p
-              style={{
-                color: "#94a3b8",
-                fontSize: "0.82rem",
-                textAlign: "center",
-                marginBottom: "22px",
-              }}
-            >
+            <h2 className="register-title">Verifica tu correo</h2>
+            <p className="register-subtitle">
               Ingresa el código de 6 dígitos enviado a{" "}
-              <strong style={{ color: "#00ff66" }}>{form.email}</strong>
+              <strong className="register-email-highlight">{form.email}</strong>
             </p>
 
-            <form
-              onSubmit={manejarVerificacion}
-              autoComplete="off"
-              style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-            >
+            <form onSubmit={manejarVerificacion} autoComplete="off" className="register-form">
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    color: "#cbd5e1",
-                    fontSize: "0.78rem",
-                    marginBottom: "6px",
-                  }}
-                >
+                <label className="register-label">
                   Código de verificación (6 dígitos)
                 </label>
                 <input
@@ -516,33 +361,14 @@ export default function Registrarse() {
                   onChange={(e) =>
                     setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
-                  style={{
-                    ...inputStyle,
-                    textAlign: "center",
-                    letterSpacing: "6px",
-                    fontSize: "1.2rem",
-                    fontWeight: "700",
-                  }}
+                  className="register-input register-code-input"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={cargando}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  background:
-                    "linear-gradient(135deg, #00ff66 0%, #00cc52 100%)",
-                  color: "#0b0f19",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontWeight: "700",
-                  cursor: cargando ? "not-allowed" : "pointer",
-                  opacity: cargando ? 0.75 : 1,
-                  marginTop: "6px",
-                  fontSize: "0.9rem",
-                }}
+                className={`register-submit-btn${cargando ? " is-loading" : ""}`}
               >
                 {cargando ? "Verificando..." : "Verificar y crear cuenta"}
               </button>
@@ -554,17 +380,7 @@ export default function Registrarse() {
                   setPaso(1);
                   setCodigo("");
                 }}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  backgroundColor: "transparent",
-                  color: "#94a3b8",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  borderRadius: "8px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  fontSize: "0.82rem",
-                }}
+                className="register-back-btn"
               >
                 Volver y corregir datos
               </button>
@@ -572,23 +388,9 @@ export default function Registrarse() {
           </>
         )}
 
-        <div
-          style={{
-            marginTop: "20px",
-            textAlign: "center",
-            fontSize: "0.82rem",
-            color: "#94a3b8",
-          }}
-        >
+        <div className="register-footer">
           ¿Ya tienes una cuenta?{" "}
-          <Link
-            to="/login"
-            style={{
-              color: "#00ff66",
-              textDecoration: "none",
-              fontWeight: "600",
-            }}
-          >
+          <Link to="/login" className="register-login-link">
             Inicia sesión
           </Link>
         </div>

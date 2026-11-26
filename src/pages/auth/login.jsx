@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import "../../assets/css/elite-dark.css";
+import "../../assets/css/pages/auth.css";
 
 const API_BASE =
   (typeof import.meta !== "undefined" &&
@@ -263,282 +264,6 @@ export default function Login() {
 
   return (
     <div className="login-page-root">
-      <style>{`
-        .login-page-root {
-          position: relative;
-          min-height: 100vh;
-          width: 100%;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          padding: 32px 20px;
-          background-color: #070a12;
-          font-family: Inter, sans-serif;
-          overflow: hidden;
-          box-sizing: border-box;
-        }
-
-        .eg-top-banner {
-          position: fixed;
-          top: 14px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: min(94vw, 920px);
-          padding: 11px 20px;
-          background: rgba(19, 24, 38, 0.96);
-          border: 1px solid rgba(0, 255, 102, 0.55);
-          border-radius: 10px;
-          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          color: #ffffff;
-          font-size: 0.88rem;
-          font-weight: 600;
-          z-index: 99999;
-          box-sizing: border-box;
-        }
-
-        .eg-top-dot {
-          width: 9px;
-          height: 9px;
-          border-radius: 50%;
-          background: #00ff66;
-          box-shadow: 0 0 10px #00ff66;
-          flex-shrink: 0;
-        }
-
-        input[type="password"]::-ms-reveal,
-        input[type="password"]::-ms-clear {
-          display: none !important;
-        }
-
-        .glow-backdrop {
-          position: fixed;
-          inset: 0;
-          width: 100vw;
-          height: 100vh;
-          overflow: hidden;
-          pointer-events: none;
-          z-index: 0;
-        }
-
-        .glow-light {
-          position: absolute;
-          border-radius: 9999px;
-          filter: blur(95px);
-          mix-blend-mode: screen;
-          will-change: transform;
-        }
-
-        .glow-light-a {
-          width: 520px;
-          height: 520px;
-          top: -140px;
-          left: -120px;
-          background: radial-gradient(circle, rgba(139, 92, 246, 0.85) 0%, rgba(109, 40, 217, 0.1) 70%);
-          animation: glowRecorridoA 12s ease-in-out infinite alternate;
-        }
-
-        .glow-light-b {
-          width: 480px;
-          height: 480px;
-          bottom: -140px;
-          right: -120px;
-          background: radial-gradient(circle, rgba(0, 255, 102, 0.65) 0%, rgba(16, 185, 129, 0.08) 70%);
-          animation: glowRecorridoB 14s ease-in-out infinite alternate;
-        }
-
-        .glow-light-c {
-          width: 400px;
-          height: 400px;
-          top: 35%;
-          left: 42%;
-          background: radial-gradient(circle, rgba(34, 211, 238, 0.55) 0%, rgba(6, 182, 212, 0.05) 70%);
-          animation: glowRecorridoC 10s ease-in-out infinite alternate;
-        }
-
-        @keyframes glowRecorridoA {
-          0% { transform: translate(0px, 0px) scale(1); }
-          50% { transform: translate(45vw, 22vh) scale(1.2); }
-          100% { transform: translate(20vw, 55vh) scale(0.95); }
-        }
-
-        @keyframes glowRecorridoB {
-          0% { transform: translate(0px, 0px) scale(1); }
-          50% { transform: translate(-45vw, -25vh) scale(1.22); }
-          100% { transform: translate(-25vw, -55vh) scale(0.92); }
-        }
-
-        @keyframes glowRecorridoC {
-          0% { transform: translate(-20%, -15%) scale(0.95); }
-          50% { transform: translate(35vw, -25vh) scale(1.25); }
-          100% { transform: translate(-35vw, 30vh) scale(1); }
-        }
-
-        .login-card-xl {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          max-width: 1120px;
-          min-height: 640px;
-          background-color: rgba(19, 24, 38, 0.88);
-          backdrop-filter: blur(16px);
-          border-radius: 22px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          display: grid;
-          grid-template-columns: 1.08fr 1fr;
-          overflow: hidden;
-          box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
-        }
-
-        .login-left-xl {
-          padding: 44px 38px;
-          background: linear-gradient(150deg, rgba(19, 24, 38, 0.96) 0%, rgba(26, 34, 54, 0.9) 100%);
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          gap: 24px;
-          border-right: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .elite-circle-logo {
-          position: relative;
-          width: 190px;
-          height: 190px;
-          margin: 8px auto;
-          border-radius: 50%;
-          background: radial-gradient(circle at 30% 30%, rgba(124, 58, 237, 0.35), rgba(11, 15, 25, 0.96));
-          border: 3px solid #00ff66;
-          box-shadow: 0 0 32px rgba(0, 255, 102, 0.25), inset 0 0 24px rgba(124, 58, 237, 0.35);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          overflow: hidden;
-        }
-
-        .elite-circle-logo img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-
-        .login-right-xl {
-          padding: 44px 38px;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-        }
-
-        .pass-wrapper {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-
-        .pass-wrapper input {
-          width: 100%;
-          padding: 11px 58px 11px 14px;
-          background-color: #1a2236;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 8px;
-          color: #fff;
-          outline: none;
-          box-sizing: border-box;
-        }
-
-        .pass-toggle-btn {
-          position: absolute;
-          right: 10px;
-          background: transparent;
-          border: none;
-          color: #cbd5e1;
-          cursor: pointer;
-          padding: 4px 6px;
-          font-size: 0.78rem;
-          font-weight: 600;
-        }
-
-        .action-pill-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-          margin-top: 16px;
-        }
-
-        .btn-registro-box {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 10px 12px;
-          border-radius: 8px;
-          background-color: rgba(0, 255, 102, 0.12);
-          border: 1px solid rgba(0, 255, 102, 0.45);
-          color: #00ff66;
-          font-size: 0.82rem;
-          font-weight: 700;
-          text-decoration: none;
-          transition: all 0.2s ease;
-        }
-
-        .btn-registro-box:hover {
-          background-color: rgba(0, 255, 102, 0.22);
-        }
-
-        .btn-recuperar-box {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 10px 12px;
-          border-radius: 8px;
-          background-color: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          color: #e2e8f0;
-          font-size: 0.82rem;
-          font-weight: 600;
-          text-decoration: none;
-          transition: all 0.2s ease;
-        }
-
-        .btn-recuperar-box:hover {
-          background-color: rgba(255, 255, 255, 0.12);
-        }
-
-        .btn-catalogo-directo {
-          width: 100%;
-          margin-top: 10px;
-          padding: 11px 14px;
-          border-radius: 8px;
-          background: rgba(124, 58, 237, 0.16);
-          border: 1px solid rgba(139, 92, 246, 0.5);
-          color: #e9d5ff;
-          font-size: 0.85rem;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .btn-catalogo-directo:hover {
-          background: rgba(124, 58, 237, 0.28);
-        }
-
-        @media (max-width: 900px) {
-          .login-card-xl {
-            grid-template-columns: 1fr;
-            min-height: auto;
-          }
-          .login-left-xl {
-            border-right: none;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-          }
-          .action-pill-row {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-
       {bannerExito && (
         <div className="eg-top-banner" role="status" aria-live="polite">
           <span className="eg-top-dot" />
@@ -555,11 +280,11 @@ export default function Login() {
       <div className="login-card-xl">
         <div className="login-left-xl">
           <div>
-            <div style={{ fontSize: "1.9rem", fontWeight: "900", letterSpacing: "1.5px", marginBottom: "10px" }}>
-              <span style={{ color: "#fff" }}>ELITE</span>
-              <span style={{ color: "#00ff66" }}>GAMES</span>
+            <div className="login-brand-heading">
+              <span className="auth-brand-white">ELITE</span>
+              <span className="auth-brand-accent">GAMES</span>
             </div>
-            <p style={{ color: "#94a3b8", fontSize: "0.94rem", lineHeight: "1.6", margin: 0 }}>
+            <p className="login-brand-copy">
               Tu tienda de videojuegos. Explora el catálogo libremente e inicia sesión cuando quieras comprar o gestionar tu cuenta.
             </p>
           </div>
@@ -569,43 +294,39 @@ export default function Login() {
               <img src={imagenLogoUrl} alt="Logo circular Elite Games" />
             ) : (
               <>
-                <div style={{ fontSize: "1.35rem", fontWeight: "900", letterSpacing: "1px", lineHeight: 1.1 }}>
-                  <span style={{ color: "#fff" }}>ELITE</span>
+                <div className="elite-circle-logo-title">
+                  <span className="auth-brand-white">ELITE</span>
                   <br />
-                  <span style={{ color: "#00ff66" }}>GAMES</span>
+                  <span className="auth-brand-accent">GAMES</span>
                 </div>
-                <span style={{ fontSize: "0.7rem", color: "#cbd5e1", marginTop: "6px", padding: "0 12px" }}>
+                <span className="elite-circle-logo-caption">
                   Logo circular (listo para imagen)
                 </span>
               </>
             )}
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <div style={{ fontSize: "0.86rem", color: "#94a3b8", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#a855f7" }} />
+          <div className="login-roles-list">
+            <div className="login-role-item">
+              <span className="login-role-dot login-role-dot--admin" />
               Administrador — control total
             </div>
-            <div style={{ fontSize: "0.86rem", color: "#94a3b8", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#00ff66" }} />
+            <div className="login-role-item">
+              <span className="login-role-dot login-role-dot--user" />
               Usuario — compra y pedidos
             </div>
           </div>
         </div>
 
         <div className="login-right-xl">
-          <h2 style={{ color: "#fff", fontSize: "1.5rem", fontWeight: "700", marginBottom: "6px" }}>
-            Bienvenido de nuevo
-          </h2>
-          <p style={{ color: "#94a3b8", fontSize: "0.86rem", marginBottom: "22px" }}>
+          <h2 className="login-form-title">Bienvenido de nuevo</h2>
+          <p className="login-form-subtitle">
             Ingresa tus credenciales para continuar
           </p>
 
-          <form onSubmit={manejarSubmit} autoComplete="off" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          <form onSubmit={manejarSubmit} autoComplete="off" className="login-form">
             <div>
-              <label style={{ display: "block", color: "#cbd5e1", fontSize: "0.82rem", marginBottom: "6px" }}>
-                Correo electrónico
-              </label>
+              <label className="auth-field-label">Correo electrónico</label>
               <input
                 type="email"
                 name="eg_login_user"
@@ -614,23 +335,12 @@ export default function Login() {
                 placeholder="Ej. palaciopertuz41@gmail.com"
                 value={form.usuario}
                 onChange={(e) => setForm({ ...form, usuario: e.target.value })}
-                style={{
-                  width: "100%",
-                  padding: "11px 14px",
-                  backgroundColor: "#1a2236",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: "8px",
-                  color: "#fff",
-                  outline: "none",
-                  boxSizing: "border-box",
-                }}
+                className="auth-input login-email-input"
               />
             </div>
 
             <div>
-              <label style={{ display: "block", color: "#cbd5e1", fontSize: "0.82rem", marginBottom: "6px" }}>
-                Contraseña
-              </label>
+              <label className="auth-field-label">Contraseña</label>
               <div className="pass-wrapper">
                 <input
                   type={verPassword ? "text" : "password"}
@@ -654,18 +364,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={cargando}
-              style={{
-                width: "100%",
-                padding: "12px",
-                background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)",
-                color: "#fff",
-                border: "none",
-                borderRadius: "8px",
-                fontWeight: "600",
-                cursor: cargando ? "not-allowed" : "pointer",
-                opacity: cargando ? 0.75 : 1,
-                marginTop: "4px",
-              }}
+              className={`login-submit-btn${cargando ? " is-loading" : ""}`}
             >
               {cargando ? "Iniciando sesión..." : "Iniciar sesión"}
             </button>
@@ -688,38 +387,22 @@ export default function Login() {
             Ver catálogo de juegos
           </button>
 
-          <div style={{ marginTop: "20px", borderTop: "1px dashed rgba(255,255,255,0.1)", paddingTop: "16px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#94a3b8", display: "block", marginBottom: "8px" }}>
+          <div className="login-autofill-box">
+            <span className="login-autofill-label">
               Autocompletar correo registrado:
             </span>
-            <div style={{ display: "flex", gap: "8px" }}>
+            <div className="login-autofill-actions">
               <button
                 type="button"
                 onClick={() => autoCompletar("admin")}
-                style={{
-                  padding: "6px 12px",
-                  backgroundColor: "#1a2236",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: "6px",
-                  color: "#fff",
-                  fontSize: "0.78rem",
-                  cursor: "pointer",
-                }}
+                className="login-autofill-btn"
               >
                 Admin
               </button>
               <button
                 type="button"
                 onClick={() => autoCompletar("usuario")}
-                style={{
-                  padding: "6px 12px",
-                  backgroundColor: "#1a2236",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: "6px",
-                  color: "#fff",
-                  fontSize: "0.78rem",
-                  cursor: "pointer",
-                }}
+                className="login-autofill-btn"
               >
                 Usuario
               </button>
