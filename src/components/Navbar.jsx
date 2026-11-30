@@ -3,16 +3,10 @@ import { Link } from "react-router-dom";
 import logo from "../assets/img/logo.png";
 import { useAuth } from "../context/AuthContext";
 import useCerrarSesion from "../hooks/useCerrarSesion";
+import NotificationBell from "./NotificationBell";
 
 const CLAVE_TEMA = "kronos-theme";
 
-/**
- * Barra superior compartida del panel del jefe.
- *
- * Migrado desde Actualizacion/Maquetacion/partials/panel-shell.html
- * (header) + js/tema-global.js (selector de tema claro/oscuro) +
- * el listener de "Cerrar sesión" que antes vivía en js/panel-shell.js.
- */
 function Navbar({ nombreUsuario }) {
   const { usuario, perfil } = useAuth();
   const cerrarSesion = useCerrarSesion();
@@ -21,8 +15,6 @@ function Navbar({ nombreUsuario }) {
     () => localStorage.getItem(CLAVE_TEMA) || "dark"
   );
 
-  // Aplica el tema al <html> cada vez que cambia, igual que hacía
-  // el script inline de <head> + tema-global.js en el HTML original.
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", tema);
     localStorage.setItem(CLAVE_TEMA, tema);
@@ -42,6 +34,8 @@ function Navbar({ nombreUsuario }) {
       <Link to="/jefe/panel">
         <img src={logo} alt="Logo Kronos" className="logo-header" />
       </Link>
+
+      <NotificationBell />
 
       <button
         className="btn-theme-toggle"

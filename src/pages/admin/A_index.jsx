@@ -5,6 +5,8 @@ import A_Pedidos from "./A_Pedidos";
 import A_Videojuegos from "./A_Videojuegos";
 import A_Usuarios from "./A_Usuarios";
 import A_Reportes from "./A_Reportes";
+import A_PQRS from "./A_PQRS";
+import NotificationBell from "../../components/NotificationBell";
 import "../../assets/css/pages/admin.css";
 
 const RAW_API_URL =
@@ -73,6 +75,7 @@ export default function A_index() {
   const navigate = useNavigate();
   const [vista, setVista] = useState("dashboard");
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
+  const [pqrsSeleccionadaId, setPqrsSeleccionadaId] = useState(null);
 
   const datosAdmin = useMemo(() => {
     const user = leerUsuarioSesion();
@@ -178,6 +181,13 @@ export default function A_index() {
             >
               Reportes
             </button>
+
+            <button
+              onClick={() => setVista("pqrs")}
+              className={`admin-nav-btn${vista === "pqrs" ? " is-active" : ""}`}
+            >
+              PQRS
+            </button>
           </nav>
         </div>
 
@@ -208,12 +218,16 @@ export default function A_index() {
             </p>
           </div>
 
-          <div className="admin-user-chip admin-chip-hover">
-            <div className="admin-user-avatar">{datosAdmin.inicial}</div>
-            <div>
-              <div className="admin-user-name">{datosAdmin.nombreCompleto}</div>
-              <div className="admin-user-role">
-                {datosAdmin.rolEtiqueta} · LV.99
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <NotificationBell />
+
+            <div className="admin-user-chip admin-chip-hover">
+              <div className="admin-user-avatar">{datosAdmin.inicial}</div>
+              <div>
+                <div className="admin-user-name">{datosAdmin.nombreCompleto}</div>
+                <div className="admin-user-role">
+                  {datosAdmin.rolEtiqueta} · LV.99
+                </div>
               </div>
             </div>
           </div>
@@ -226,6 +240,12 @@ export default function A_index() {
         {vista === "usuarios" && <A_Usuarios />}
         {vista === "pedidos" && <A_Pedidos />}
         {vista === "reportes" && <A_Reportes />}
+        {vista === "pqrs" && (
+          <A_PQRS
+            pqrsSeleccionadaId={pqrsSeleccionadaId}
+            onClearPqrsSeleccionada={() => setPqrsSeleccionadaId(null)}
+          />
+        )}
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
+import "../../assets/css/pages/admin.css";
 
 const API_BASE =
   (typeof import.meta !== "undefined" &&
@@ -55,6 +56,78 @@ function leerSesionActual() {
   return {};
 }
 
+function sincronizarSesionLocalSiAplica(usuarioActualizado, sesionActual) {
+  if (!usuarioActualizado || typeof usuarioActualizado !== "object") return;
+
+  const idActualizado = usuarioActualizado.id;
+  const emailActualizado = String(usuarioActualizado.email || "")
+    .trim()
+    .toLowerCase();
+
+  const idSesion = sesionActual?.id;
+  const emailSesion = String(
+    sesionActual?.email || sesionActual?.usuario || sesionActual?.sub || ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const coincideId =
+    idActualizado !== undefined &&
+    idSesion !== undefined &&
+    String(idActualizado) === String(idSesion);
+
+  const coincideEmail =
+    Boolean(emailActualizado) &&
+    Boolean(emailSesion) &&
+    emailActualizado === emailSesion;
+
+  if (!coincideId && !coincideEmail) return;
+
+  try {
+    const raw = localStorage.getItem("usuario_elite");
+    const prev = raw ? JSON.parse(raw) : {};
+    const rolNuevo = String(
+      usuarioActualizado.role || prev.role || "CLIENTE"
+    ).toUpperCase();
+    const nombreCompleto =
+      `${usuarioActualizado.first_name || ""} ${
+        usuarioActualizado.last_name || ""
+      }`.trim() ||
+      prev.nombre ||
+      "Usuario";
+
+    localStorage.setItem(
+      "usuario_elite",
+      JSON.stringify({
+        ...prev,
+        id: usuarioActualizado.id ?? prev.id,
+        email: usuarioActualizado.email || prev.email,
+        usuario: usuarioActualizado.email || prev.usuario,
+        first_name: usuarioActualizado.first_name ?? prev.first_name,
+        last_name: usuarioActualizado.last_name ?? prev.last_name,
+        phone: usuarioActualizado.phone ?? prev.phone,
+        nombre: nombreCompleto,
+        role: rolNuevo,
+        rol:
+          rolNuevo === "ADMIN" || rolNuevo === "SUPER_ADMIN"
+            ? "admin"
+            : "usuario",
+      })
+    );
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+}
+
+function obtenerNombreParaOrden(u) {
+  return (
+    `${u?.first_name || ""} ${u?.last_name || ""}`.trim() ||
+    u?.nombre ||
+    u?.email ||
+    ""
+  ).toLowerCase();
+}
+
 export default function A_Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +136,7 @@ export default function A_Usuarios() {
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [filtroRol, setFiltroRol] = useState("TODOS");
+  const [filtroEstado, setFiltroEstado] = useState("TODOS"); // "TODOS" | "ACTIVOS" | "INACTIVOS"
 
   const sesionActual = useMemo(() => leerSesionActual(), []);
 
@@ -75,17 +149,23 @@ export default function A_Usuarios() {
     role: "CLIENTE",
   });
 
-  // Selector de rol abierto en una fila: { id, rolSeleccionado } o null
   const [rolEditando, setRolEditando] = useState(null);
 
-  // Panel de edición completa de usuario
   const [editando, setEditando] = useState(null);
   const [editForm, setEditForm] = useState({
     first_name: "",
     last_name: "",
+    email: "",
     phone: "",
+    password: "",
     role: "CLIENTE",
     is_active: true,
+    birth_date: "",
+    address: "",
+    job_title: "",
+    hire_date: "",
+    is_available: true,
+    notes: "",
   });
 
   const cargarUsuarios = async ({ silencioso = false } = {}) => {
@@ -116,7 +196,13 @@ export default function A_Usuarios() {
         ? data.users
         : [];
 
-      setUsuarios(lista);
+      const ordenada = [...lista].sort((a, b) =>
+        obtenerNombreParaOrden(a).localeCompare(obtenerNombreParaOrden(b), "es", {
+          sensitivity: "base",
+        })
+      );
+
+      setUsuarios(ordenada);
     } catch (err) {
       setErrorMsg(err.message || "Error al consultar usuarios.");
     } finally {
@@ -174,7 +260,7 @@ export default function A_Usuarios() {
     const payload = {
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim() || "Usuario",
-      email: form.email.trim(),
+      email: form.email.trim().toLowerCase(),
       phone: form.phone.trim() || "3000000000",
       password: form.password,
       role: form.role,
@@ -208,7 +294,7 @@ export default function A_Usuarios() {
         password: "",
         role: "CLIENTE",
       });
-      setStatusMsg("Usuario creado correctamente en la base de datos.");
+      setStatusMsg("Usuario creado y guardado correctamente en la base de datos.");
       await cargarUsuarios({ silencioso: true });
     } catch (err) {
       setErrorMsg(err.message || "Error al crear usuario.");
@@ -256,20 +342,16 @@ export default function A_Usuarios() {
         data?.role || data?.rol || nuevoRol
       ).toUpperCase();
 
-      setUsuarios((prev) =>
-        prev.map((item) =>
-          item.id === u.id
-            ? {
-                ...item,
-                ...(data && typeof data === "object" ? data : {}),
-                role: rolConfirmado,
-              }
-            : item
-        )
-      );
+      const actualizado = {
+        ...u,
+        ...(data && typeof data === "object" ? data : {}),
+        role: rolConfirmado,
+      };
 
+      sincronizarSesionLocalSiAplica(actualizado, sesionActual);
       setRolEditando(null);
       setStatusMsg(`Rol actualizado a ${rolConfirmado} para ${u.email}.`);
+      await cargarUsuarios({ silencioso: true });
     } catch (err) {
       setErrorMsg(err.message || "Error al cambiar rol.");
     } finally {
@@ -277,17 +359,47 @@ export default function A_Usuarios() {
     }
   };
 
-  const abrirEdicion = (u) => {
+  const abrirEdicion = async (u) => {
     setErrorMsg("");
     setStatusMsg("");
     setRolEditando(null);
     setEditando(u.id);
+
+    let detalle = u;
+    try {
+      const res = await fetch(`${USERS_ENDPOINT}/${u.id}`, {
+        method: "GET",
+        headers: getAuthHeaders(),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data === "object") {
+          detalle = { ...u, ...data };
+        }
+      }
+    } catch {
+      // Si falla la consulta individual, usamos los datos de la fila
+    }
+
+    const cp = detalle.client_profile || {};
+    const ep = detalle.employee_profile || {};
+
     setEditForm({
-      first_name: u.first_name || "",
-      last_name: u.last_name || "",
-      phone: u.phone || "",
-      role: String(u.role || "CLIENTE").toUpperCase(),
-      is_active: u.is_active !== undefined ? Boolean(u.is_active) : true,
+      first_name: detalle.first_name || "",
+      last_name: detalle.last_name || "",
+      email: detalle.email || "",
+      phone: detalle.phone || "",
+      password: "",
+      role: String(detalle.role || detalle.rol || "CLIENTE").toUpperCase(),
+      is_active:
+        detalle.is_active !== undefined ? Boolean(detalle.is_active) : true,
+      birth_date: cp.birth_date ? String(cp.birth_date).slice(0, 10) : "",
+      address: cp.address || "",
+      job_title: ep.job_title || "",
+      hire_date: ep.hire_date ? String(ep.hire_date).slice(0, 10) : "",
+      is_available:
+        ep.is_available !== undefined ? Boolean(ep.is_available) : true,
+      notes: ep.notes || "",
     });
   };
 
@@ -295,21 +407,58 @@ export default function A_Usuarios() {
     e.preventDefault();
     if (!editando) return;
 
+    const firstNameLimpio = editForm.first_name.trim();
+    const lastNameLimpio = editForm.last_name.trim();
+    const emailLimpio = editForm.email.trim().toLowerCase();
+    const phoneLimpio = editForm.phone.trim();
+
+    if (!firstNameLimpio || !emailLimpio) {
+      setErrorMsg("El nombre y el correo electrónico son obligatorios.");
+      return;
+    }
+
     setErrorMsg("");
     setStatusMsg("");
     setSubmitting(true);
+
+    const payload = {
+      first_name: firstNameLimpio,
+      last_name: lastNameLimpio,
+      email: emailLimpio,
+      phone: phoneLimpio,
+      role: editForm.role,
+      is_active: editForm.is_active,
+    };
+
+    if (editForm.password.trim()) {
+      payload.password = editForm.password.trim();
+    }
+
+    if (editForm.role === "CLIENTE") {
+      payload.client_profile = {
+        ...(editForm.birth_date ? { birth_date: editForm.birth_date } : {}),
+        ...(editForm.address.trim()
+          ? { address: editForm.address.trim() }
+          : { address: "" }),
+      };
+    } else {
+      payload.employee_profile = {
+        ...(editForm.job_title.trim()
+          ? { job_title: editForm.job_title.trim() }
+          : { job_title: "" }),
+        ...(editForm.hire_date ? { hire_date: editForm.hire_date } : {}),
+        is_available: Boolean(editForm.is_available),
+        ...(editForm.notes.trim()
+          ? { notes: editForm.notes.trim() }
+          : { notes: "" }),
+      };
+    }
 
     try {
       const res = await fetch(`${USERS_ENDPOINT}/${editando}`, {
         method: "PATCH",
         headers: getAuthHeaders(),
-        body: JSON.stringify({
-          first_name: editForm.first_name.trim(),
-          last_name: editForm.last_name.trim(),
-          phone: editForm.phone.trim(),
-          role: editForm.role,
-          is_active: editForm.is_active,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json().catch(() => null);
@@ -321,24 +470,25 @@ export default function A_Usuarios() {
         );
       }
 
-      setUsuarios((prev) =>
-        prev.map((item) =>
-          item.id === editando
-            ? {
-                ...item,
-                ...(data && typeof data === "object" ? data : {}),
-                first_name: editForm.first_name.trim(),
-                last_name: editForm.last_name.trim(),
-                phone: editForm.phone.trim(),
-                role: editForm.role,
-                is_active: editForm.is_active,
-              }
-            : item
-        )
-      );
+      const usuarioGuardado = {
+        id: editando,
+        ...(data && typeof data === "object" ? data : {}),
+        first_name: firstNameLimpio,
+        last_name: lastNameLimpio,
+        email: emailLimpio,
+        phone: phoneLimpio,
+        role: editForm.role,
+        is_active: editForm.is_active,
+      };
+
+      sincronizarSesionLocalSiAplica(usuarioGuardado, sesionActual);
 
       setEditando(null);
-      setStatusMsg("Usuario actualizado correctamente.");
+      setEditForm((prev) => ({ ...prev, password: "" }));
+      setStatusMsg(
+        "Todos los cambios fueron guardados en la base de datos y persistirán al iniciar sesión."
+      );
+      await cargarUsuarios({ silencioso: true });
     } catch (err) {
       setErrorMsg(err.message || "Error al actualizar usuario.");
     } finally {
@@ -376,7 +526,10 @@ export default function A_Usuarios() {
       }
 
       if (rolEditando?.id === u.id) setRolEditando(null);
-      setStatusMsg(`Usuario ${u.email} eliminado / dado de baja.`);
+      if (editando === u.id) setEditando(null);
+      setStatusMsg(
+        `Usuario ${u.email} eliminado / dado de baja permanentemente.`
+      );
       await cargarUsuarios({ silencioso: true });
     } catch (err) {
       setErrorMsg(err.message || "Error al eliminar usuario.");
@@ -391,21 +544,20 @@ export default function A_Usuarios() {
 
   const usuariosFiltrados = usuariosRestantes.filter((u) => {
     const rol = String(u.role || u.rol || "CLIENTE").toUpperCase();
-    if (filtroRol === "TODOS") return true;
-    if (filtroRol === "CLIENTE") return rol === "CLIENTE";
-    if (filtroRol === "ADMIN") return rol === "ADMIN" || rol === "SUPER_ADMIN";
-    return true;
-  });
+    const activo = u.is_active !== undefined ? Boolean(u.is_active) : true;
 
-  const inputStyle = {
-    padding: "10px 14px",
-    backgroundColor: "#0b0c16",
-    border: "1px solid rgba(255, 255, 255, 0.1)",
-    borderRadius: "8px",
-    color: "#fff",
-    fontSize: "13px",
-    outline: "none",
-  };
+    const pasaRol =
+      filtroRol === "TODOS" ||
+      (filtroRol === "CLIENTE" && rol === "CLIENTE") ||
+      (filtroRol === "ADMIN" && (rol === "ADMIN" || rol === "SUPER_ADMIN"));
+
+    const pasaEstado =
+      filtroEstado === "TODOS" ||
+      (filtroEstado === "ACTIVOS" && activo) ||
+      (filtroEstado === "INACTIVOS" && !activo);
+
+    return pasaRol && pasaEstado;
+  });
 
   const nombreSuperAdmin = cuentaSuperAdmin
     ? `${cuentaSuperAdmin.first_name || ""} ${
@@ -416,326 +568,417 @@ export default function A_Usuarios() {
     : "";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="admin-users-root">
       {errorMsg && (
-        <div
-          style={{
-            backgroundColor: "rgba(248, 113, 113, 0.12)",
-            border: "1px solid rgba(248, 113, 113, 0.4)",
-            color: "#fca5a5",
-            padding: "12px 16px",
-            borderRadius: "10px",
-            fontSize: "13px",
-          }}
-        >
-          {errorMsg}
-        </div>
+        <div className="admin-alert admin-alert--error">{errorMsg}</div>
       )}
 
       {statusMsg && (
-        <div
-          style={{
-            backgroundColor: "rgba(52, 211, 153, 0.12)",
-            border: "1px solid rgba(52, 211, 153, 0.4)",
-            color: "#6ee7b7",
-            padding: "12px 16px",
-            borderRadius: "10px",
-            fontSize: "13px",
-          }}
-        >
-          {statusMsg}
-        </div>
+        <div className="admin-alert admin-alert--success">{statusMsg}</div>
       )}
 
-      {/* Bloque superior: SUPER_ADMIN en uso */}
       {cuentaSuperAdmin && (
-        <div
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(124, 58, 237, 0.16), rgba(6, 182, 212, 0.1))",
-            padding: "18px 24px",
-            borderRadius: "14px",
-            border: "1px solid rgba(168, 85, 247, 0.35)",
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "14px",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                flexWrap: "wrap",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: "11px",
-                  fontWeight: "700",
-                  letterSpacing: "1px",
-                  textTransform: "uppercase",
-                  color: "#c084fc",
-                }}
-              >
-                SUPER_ADMIN
-              </span>
-              <span
-                style={{
-                  padding: "3px 10px",
-                  borderRadius: "999px",
-                  fontSize: "11px",
-                  fontWeight: "700",
-                  backgroundColor: "rgba(34, 197, 94, 0.16)",
-                  border: "1px solid rgba(74, 222, 128, 0.45)",
-                  color: "#4ade80",
-                }}
-              >
-                EN USO
-              </span>
+        <div className="admin-superadmin-banner">
+          <div className="admin-superadmin-info">
+            <div className="admin-superadmin-badges">
+              <span className="admin-superadmin-label">SUPER_ADMIN</span>
+              <span className="admin-badge-inuse">EN USO</span>
             </div>
-            <div style={{ fontSize: "16px", fontWeight: "700", color: "#fff" }}>
+            <div className="admin-superadmin-name">
               {nombreSuperAdmin}{" "}
-              <span
-                style={{
-                  fontSize: "13px",
-                  fontWeight: "400",
-                  color: "#cbd5e1",
-                }}
-              >
+              <span className="admin-superadmin-email">
                 · {cuentaSuperAdmin.email}
               </span>
             </div>
           </div>
 
-          <span
-            style={{
-              padding: "5px 12px",
-              borderRadius: "8px",
-              fontSize: "11px",
-              fontWeight: "700",
-              backgroundColor: "rgba(168, 85, 247, 0.2)",
-              border: "1px solid rgba(192, 132, 252, 0.4)",
-              color: "#e9d5ff",
-            }}
-          >
-            SUPER_ADMIN
-          </span>
+          <div className="admin-superadmin-actions">
+            <button
+              type="button"
+              onClick={() => abrirEdicion(cuentaSuperAdmin)}
+              className="admin-action-btn admin-action-btn--edit"
+              style={{ whiteSpace: "nowrap" }}
+            >
+              Editar mi perfil
+            </button>
+            <span className="admin-superadmin-pill">SUPER_ADMIN</span>
+          </div>
         </div>
       )}
 
-      {/* Formulario para registrar usuario */}
+      {/* Tarjeta mejorada de Registrar Nueva Cuenta */}
       <div
+        className="admin-card"
         style={{
-          backgroundColor: "#121422",
-          padding: "24px",
-          borderRadius: "14px",
-          border: "1px solid rgba(255, 255, 255, 0.05)",
+          background:
+            "linear-gradient(145deg, rgba(22, 25, 44, 0.96), rgba(14, 16, 30, 0.96))",
+          border: "1px solid rgba(168, 85, 247, 0.22)",
+          boxShadow: "0 10px 28px rgba(0, 0, 0, 0.35)",
         }}
       >
-        <h3
+        <div
           style={{
-            fontSize: "16px",
-            marginBottom: "8px",
-            marginTop: 0,
-            color: "#e2e8f0",
-          }}
-        >
-          Registrar Nueva Cuenta
-        </h3>
-        <p style={{ color: "#9ca3af", fontSize: "13px", marginBottom: "20px" }}>
-          Crea un usuario directamente en la base de datos y asígnale un rol.
-        </p>
-
-        <form
-          onSubmit={agregarUsuario}
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
             gap: "12px",
+            marginBottom: "18px",
           }}
         >
-          <input
-            type="text"
-            placeholder="Nombre"
-            value={form.first_name}
-            onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-            style={inputStyle}
-          />
-          <input
-            type="text"
-            placeholder="Apellido"
-            value={form.last_name}
-            onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-            style={inputStyle}
-          />
-          <input
-            type="email"
-            placeholder="Correo electrónico"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            style={inputStyle}
-          />
-          <input
-            type="text"
-            placeholder="Teléfono (ej. 3001234567)"
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            style={inputStyle}
-          />
-          <input
-            type="password"
-            placeholder="Contraseña"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            style={inputStyle}
-          />
-          <select
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-            style={inputStyle}
-          >
-            <option value="CLIENTE">Cliente (CLIENTE)</option>
-            <option value="ADMIN">Administrador (ADMIN)</option>
-          </select>
-          <button
-            type="submit"
-            disabled={submitting}
+          <div>
+            <h3 className="admin-card-title" style={{ marginBottom: "4px" }}>
+              Registrar Nueva Cuenta
+            </h3>
+            <p className="admin-card-subtitle" style={{ margin: 0 }}>
+              Crea un usuario directamente en la base de datos y asígnale su rol.
+            </p>
+          </div>
+          <span
             style={{
-              padding: "10px 20px",
-              backgroundColor: "#7c3aed",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              fontWeight: "600",
-              cursor: submitting ? "not-allowed" : "pointer",
-              fontSize: "13px",
-              opacity: submitting ? 0.7 : 1,
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: "#c084fc",
+              backgroundColor: "rgba(168, 85, 247, 0.14)",
+              border: "1px solid rgba(168, 85, 247, 0.35)",
+              padding: "5px 10px",
+              borderRadius: "999px",
             }}
           >
-            {submitting ? "Guardando..." : "Registrar Cuenta"}
-          </button>
+            Alta directa en BD
+          </span>
+        </div>
+
+        <form onSubmit={agregarUsuario}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: "14px",
+            }}
+          >
+            <div className="admin-field-group">
+              <label className="admin-field-label">Nombre *</label>
+              <input
+                type="text"
+                placeholder="Ej. Santiago"
+                value={form.first_name}
+                onChange={(e) =>
+                  setForm({ ...form, first_name: e.target.value })
+                }
+                className="admin-input"
+              />
+            </div>
+
+            <div className="admin-field-group">
+              <label className="admin-field-label">Apellido</label>
+              <input
+                type="text"
+                placeholder="Ej. Palacio"
+                value={form.last_name}
+                onChange={(e) =>
+                  setForm({ ...form, last_name: e.target.value })
+                }
+                className="admin-input"
+              />
+            </div>
+
+            <div className="admin-field-group">
+              <label className="admin-field-label">Correo electrónico *</label>
+              <input
+                type="email"
+                placeholder="usuario@correo.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="admin-input"
+              />
+            </div>
+
+            <div className="admin-field-group">
+              <label className="admin-field-label">Teléfono</label>
+              <input
+                type="text"
+                placeholder="3001234567"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="admin-input"
+              />
+            </div>
+
+            <div className="admin-field-group">
+              <label className="admin-field-label">Contraseña *</label>
+              <input
+                type="password"
+                name="nuevo_usuario_password"
+                autoComplete="new-password"
+                placeholder="Mínimo 6 caracteres"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className="admin-input"
+              />
+            </div>
+
+            <div className="admin-field-group">
+              <label className="admin-field-label">Rol asignado</label>
+              <select
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                className="admin-input"
+              >
+                <option value="CLIENTE">Cliente (CLIENTE)</option>
+                <option value="ADMIN">Administrador (ADMIN)</option>
+              </select>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              marginTop: "18px",
+            }}
+          >
+            <button
+              type="submit"
+              disabled={submitting}
+              className="admin-btn-primary"
+              style={{
+                padding: "10px 22px",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {submitting ? "Guardando..." : "+ Registrar Cuenta"}
+            </button>
+          </div>
         </form>
       </div>
 
-      {/* Panel de edición si se selecciona un usuario */}
       {editando && (
-        <div
-          style={{
-            backgroundColor: "#16192b",
-            padding: "20px",
-            borderRadius: "14px",
-            border: "1px solid rgba(124, 58, 237, 0.45)",
-          }}
-        >
-          <h4
-            style={{
-              marginTop: 0,
-              marginBottom: "14px",
-              color: "#e2e8f0",
-              fontSize: "15px",
-            }}
-          >
-            Editando Usuario #{editando}
-          </h4>
-          <form
-            onSubmit={guardarEdicion}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-              gap: "12px",
-            }}
-          >
-            <input
-              type="text"
-              placeholder="Nombre"
-              value={editForm.first_name}
-              onChange={(e) =>
-                setEditForm({ ...editForm, first_name: e.target.value })
-              }
-              style={inputStyle}
-            />
-            <input
-              type="text"
-              placeholder="Apellido"
-              value={editForm.last_name}
-              onChange={(e) =>
-                setEditForm({ ...editForm, last_name: e.target.value })
-              }
-              style={inputStyle}
-            />
-            <input
-              type="text"
-              placeholder="Teléfono"
-              value={editForm.phone}
-              onChange={(e) =>
-                setEditForm({ ...editForm, phone: e.target.value })
-              }
-              style={inputStyle}
-            />
-            <select
-              value={editForm.role}
-              disabled={editForm.role === "SUPER_ADMIN"}
-              onChange={(e) =>
-                setEditForm({ ...editForm, role: e.target.value })
-              }
-              style={inputStyle}
-            >
-              {editForm.role === "SUPER_ADMIN" ? (
-                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+        <div className="admin-edit-panel">
+          <div className="admin-edit-header">
+            <h4 className="admin-edit-title">
+              Editando Cuenta Completa #{editando}
+            </h4>
+            <span className="admin-edit-hint">
+              Los cambios se guardan en MySQL / FastAPI y aplican al iniciar sesión
+            </span>
+          </div>
+
+          <form onSubmit={guardarEdicion} className="admin-edit-form">
+            <div className="admin-edit-grid">
+              <div className="admin-field-group">
+                <label className="admin-field-label">Nombre</label>
+                <input
+                  type="text"
+                  placeholder="Nombre"
+                  value={editForm.first_name}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, first_name: e.target.value })
+                  }
+                  className="admin-input"
+                />
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">Apellido</label>
+                <input
+                  type="text"
+                  placeholder="Apellido"
+                  value={editForm.last_name}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, last_name: e.target.value })
+                  }
+                  className="admin-input"
+                />
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">Correo electrónico</label>
+                <input
+                  type="email"
+                  placeholder="correo@ejemplo.com"
+                  value={editForm.email}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, email: e.target.value })
+                  }
+                  className="admin-input"
+                />
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">Teléfono</label>
+                <input
+                  type="text"
+                  placeholder="Teléfono"
+                  value={editForm.phone}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, phone: e.target.value })
+                  }
+                  className="admin-input"
+                />
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">
+                  Nueva contraseña (opcional)
+                </label>
+                <input
+                  type="password"
+                  placeholder="Dejar vacío para no cambiar"
+                  value={editForm.password}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, password: e.target.value })
+                  }
+                  className="admin-input"
+                />
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">Rol</label>
+                <select
+                  value={editForm.role}
+                  disabled={editForm.role === "SUPER_ADMIN"}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, role: e.target.value })
+                  }
+                  className="admin-input"
+                >
+                  {editForm.role === "SUPER_ADMIN" ? (
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  ) : (
+                    <>
+                      <option value="CLIENTE">CLIENTE</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div className="admin-field-group">
+                <label className="admin-field-label">Estado de cuenta</label>
+                <select
+                  value={editForm.is_active ? "true" : "false"}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      is_active: e.target.value === "true",
+                    })
+                  }
+                  className="admin-input"
+                >
+                  <option value="true">ACTIVO</option>
+                  <option value="false">INACTIVO</option>
+                </select>
+              </div>
+
+              {editForm.role === "CLIENTE" ? (
+                <>
+                  <div className="admin-field-group">
+                    <label className="admin-field-label">
+                      Fecha de nacimiento
+                    </label>
+                    <input
+                      type="date"
+                      value={editForm.birth_date}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, birth_date: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+
+                  <div className="admin-field-group admin-field-group--wide">
+                    <label className="admin-field-label">Dirección</label>
+                    <input
+                      type="text"
+                      placeholder="Dirección de entrega o residencia"
+                      value={editForm.address}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, address: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+                </>
               ) : (
                 <>
-                  <option value="CLIENTE">CLIENTE</option>
-                  <option value="ADMIN">ADMIN</option>
+                  <div className="admin-field-group">
+                    <label className="admin-field-label">Cargo / Puesto</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. Administrador General"
+                      value={editForm.job_title}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, job_title: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+
+                  <div className="admin-field-group">
+                    <label className="admin-field-label">
+                      Fecha de contratación
+                    </label>
+                    <input
+                      type="date"
+                      value={editForm.hire_date}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, hire_date: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
+
+                  <div className="admin-field-group">
+                    <label className="admin-field-label">Disponibilidad</label>
+                    <select
+                      value={editForm.is_available ? "true" : "false"}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          is_available: e.target.value === "true",
+                        })
+                      }
+                      className="admin-input"
+                    >
+                      <option value="true">Disponible</option>
+                      <option value="false">No disponible</option>
+                    </select>
+                  </div>
+
+                  <div className="admin-field-group admin-field-group--wide">
+                    <label className="admin-field-label">Notas internas</label>
+                    <input
+                      type="text"
+                      placeholder="Observaciones del empleado o administrador"
+                      value={editForm.notes}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, notes: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                  </div>
                 </>
               )}
-            </select>
-            <select
-              value={editForm.is_active ? "true" : "false"}
-              onChange={(e) =>
-                setEditForm({
-                  ...editForm,
-                  is_active: e.target.value === "true",
-                })
-              }
-              style={inputStyle}
-            >
-              <option value="true">Activo</option>
-              <option value="false">Inactivo</option>
-            </select>
-            <div style={{ display: "flex", gap: "8px" }}>
+            </div>
+
+            <div className="admin-edit-actions">
               <button
                 type="submit"
                 disabled={submitting}
-                style={{
-                  flex: 1,
-                  padding: "10px 14px",
-                  backgroundColor: "#16a34a",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  fontSize: "13px",
-                }}
+                className="admin-btn-save"
+                style={{ whiteSpace: "nowrap" }}
               >
-                Guardar
+                {submitting ? "Guardando cambios..." : "Guardar Cambios"}
               </button>
               <button
                 type="button"
                 onClick={() => setEditando(null)}
-                style={{
-                  padding: "10px 14px",
-                  backgroundColor: "#1e293b",
-                  color: "#e2e8f0",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontSize: "13px",
-                }}
+                className="admin-btn-cancel"
+                style={{ whiteSpace: "nowrap" }}
               >
                 Cancelar
               </button>
@@ -744,30 +987,30 @@ export default function A_Usuarios() {
         </div>
       )}
 
-      {/* Tabla de Usuarios */}
-      <div
-        style={{
-          backgroundColor: "#121422",
-          padding: "24px",
-          borderRadius: "14px",
-          border: "1px solid rgba(255, 255, 255, 0.05)",
-        }}
-      >
+      <div className="admin-card">
         <div
+          className="admin-table-toolbar"
           style={{
             display: "flex",
-            flexWrap: "wrap",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "12px",
-            marginBottom: "20px",
           }}
         >
-          <h3 style={{ fontSize: "16px", margin: 0, color: "#e2e8f0" }}>
+          <h3 className="admin-table-heading" style={{ margin: 0 }}>
             Cuentas Registradas en el Sistema ({usuariosFiltrados.length})
           </h3>
 
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div
+            className="admin-filter-group"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "8px",
+            }}
+          >
             {[
               { key: "TODOS", label: "Todos" },
               { key: "CLIENTE", label: "Clientes" },
@@ -777,33 +1020,47 @@ export default function A_Usuarios() {
                 key={tab.key}
                 type="button"
                 onClick={() => setFiltroRol(tab.key)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  cursor: "pointer",
-                  fontSize: "12px",
-                  fontWeight: "600",
-                  backgroundColor:
-                    filtroRol === tab.key ? "#7c3aed" : "#0b0c16",
-                  color: filtroRol === tab.key ? "#fff" : "#cbd5e1",
-                }}
+                className={`admin-filter-btn${
+                  filtroRol === tab.key ? " is-active" : ""
+                }`}
+                style={{ whiteSpace: "nowrap" }}
               >
                 {tab.label}
               </button>
             ))}
+
+            <span
+              style={{
+                width: "1px",
+                height: "20px",
+                backgroundColor: "rgba(255,255,255,0.12)",
+                margin: "0 2px",
+              }}
+            />
+
+            {[
+              { key: "TODOS", label: "Todos estados" },
+              { key: "ACTIVOS", label: "Activos" },
+              { key: "INACTIVOS", label: "Inactivos" },
+            ].map((est) => (
+              <button
+                key={est.key}
+                type="button"
+                onClick={() => setFiltroEstado(est.key)}
+                className={`admin-filter-btn${
+                  filtroEstado === est.key ? " is-active" : ""
+                }`}
+                style={{ whiteSpace: "nowrap" }}
+              >
+                {est.label}
+              </button>
+            ))}
+
             <button
               type="button"
               onClick={() => cargarUsuarios()}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                border: "1px solid #334155",
-                cursor: "pointer",
-                fontSize: "12px",
-                backgroundColor: "#1e293b",
-                color: "#e2e8f0",
-              }}
+              className="admin-refresh-btn"
+              style={{ whiteSpace: "nowrap" }}
             >
               Actualizar
             </button>
@@ -811,41 +1068,31 @@ export default function A_Usuarios() {
         </div>
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "13px" }}>
+          <p className="admin-empty-msg">
             Cargando usuarios desde la base de datos...
           </p>
         ) : usuariosFiltrados.length === 0 ? (
-          <p style={{ color: "#9ca3af", fontSize: "13px" }}>
+          <p className="admin-empty-msg">
             No hay usuarios para mostrar con este filtro.
           </p>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                textAlign: "left",
-                fontSize: "13px",
-              }}
-            >
+          <div className="admin-table-scroll">
+            <table className="admin-table">
               <thead>
-                <tr
-                  style={{
-                    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-                    color: "#9ca3af",
-                  }}
-                >
-                  <th style={{ padding: "12px" }}>Nombre</th>
-                  <th style={{ padding: "12px" }}>Correo</th>
-                  <th style={{ padding: "12px" }}>Rol Actual</th>
-                  <th style={{ padding: "12px" }}>Estado</th>
-                  <th style={{ padding: "12px", textAlign: "center" }}>
+                <tr className="admin-table-head-row">
+                  <th className="admin-th">#</th>
+                  <th className="admin-th">Nombre</th>
+                  <th className="admin-th">Correo</th>
+                  <th className="admin-th">Teléfono</th>
+                  <th className="admin-th">Rol Actual</th>
+                  <th className="admin-th">Estado</th>
+                  <th className="admin-th admin-th--center">
                     Acciones de Admin
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {usuariosFiltrados.map((u) => {
+                {usuariosFiltrados.map((u, index) => {
                   const nombreCompleto =
                     `${u.first_name || ""} ${u.last_name || ""}`.trim() ||
                     u.nombre ||
@@ -861,31 +1108,24 @@ export default function A_Usuarios() {
                   const editandoEsteRol = rolEditando?.id === u.id;
 
                   return (
-                    <tr
-                      key={u.id}
-                      style={{
-                        borderBottom: "1px solid rgba(255, 255, 255, 0.04)",
-                      }}
-                    >
-                      <td
-                        style={{
-                          padding: "14px",
-                          fontWeight: "600",
-                          color: "#fff",
-                        }}
-                      >
+                    <tr key={u.id} className="admin-table-row">
+                      <td className="admin-td admin-td--muted">{index + 1}</td>
+                      <td className="admin-td admin-td--name">
                         {nombreCompleto}
                       </td>
-                      <td style={{ padding: "14px", color: "#9ca3af" }}>
-                        {u.email}
+                      <td className="admin-td admin-td--muted">{u.email}</td>
+                      <td className="admin-td admin-td--muted">
+                        {u.phone || "—"}
                       </td>
-                      <td style={{ padding: "14px" }}>
+                      <td className="admin-td">
                         {editandoEsteRol ? (
                           <div
+                            className="admin-inline-role-box"
                             style={{
-                              display: "flex",
+                              display: "inline-flex",
                               alignItems: "center",
                               gap: "6px",
+                              flexWrap: "nowrap",
                             }}
                           >
                             <select
@@ -896,16 +1136,7 @@ export default function A_Usuarios() {
                                   rolSeleccionado: e.target.value,
                                 })
                               }
-                              style={{
-                                padding: "5px 8px",
-                                backgroundColor: "#0b0c16",
-                                border: "1px solid #a855f7",
-                                borderRadius: "6px",
-                                color: "#fff",
-                                fontSize: "11px",
-                                fontWeight: "600",
-                                outline: "none",
-                              }}
+                              className="admin-inline-role-select"
                             >
                               <option value="CLIENTE">CLIENTE</option>
                               <option value="ADMIN">ADMIN</option>
@@ -914,16 +1145,8 @@ export default function A_Usuarios() {
                               type="button"
                               disabled={ocupado}
                               onClick={() => confirmarCambioRol(u)}
-                              style={{
-                                padding: "5px 9px",
-                                backgroundColor: "#16a34a",
-                                color: "#fff",
-                                border: "none",
-                                borderRadius: "6px",
-                                cursor: ocupado ? "not-allowed" : "pointer",
-                                fontSize: "11px",
-                                fontWeight: "700",
-                              }}
+                              className="admin-inline-role-save"
+                              style={{ whiteSpace: "nowrap" }}
                             >
                               {ocupado ? "..." : "Guardar"}
                             </button>
@@ -931,75 +1154,54 @@ export default function A_Usuarios() {
                               type="button"
                               disabled={ocupado}
                               onClick={() => setRolEditando(null)}
-                              style={{
-                                padding: "5px 8px",
-                                backgroundColor: "#1e293b",
-                                color: "#cbd5e1",
-                                border: "1px solid #334155",
-                                borderRadius: "6px",
-                                cursor: ocupado ? "not-allowed" : "pointer",
-                                fontSize: "11px",
-                              }}
+                              className="admin-inline-role-cancel"
+                              style={{ whiteSpace: "nowrap" }}
                             >
                               ✕
                             </button>
                           </div>
                         ) : (
                           <span
-                            style={{
-                              padding: "4px 10px",
-                              borderRadius: "6px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              backgroundColor: esAdmin
-                                ? "rgba(168, 85, 247, 0.14)"
-                                : "rgba(56, 189, 248, 0.14)",
-                              color: esAdmin ? "#c084fc" : "#38bdf8",
-                            }}
+                            className={`admin-role-badge ${
+                              esAdmin
+                                ? "admin-role-badge--admin"
+                                : "admin-role-badge--client"
+                            }`}
+                            style={{ whiteSpace: "nowrap" }}
                           >
                             {rolUpper}
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: "14px" }}>
+                      <td className="admin-td">
                         <span
-                          style={{
-                            padding: "3px 8px",
-                            borderRadius: "6px",
-                            fontSize: "11px",
-                            fontWeight: "600",
-                            backgroundColor: activo
-                              ? "rgba(34, 197, 94, 0.14)"
-                              : "rgba(248, 113, 113, 0.14)",
-                            color: activo ? "#4ade80" : "#f87171",
-                          }}
+                          className={`admin-status-badge ${
+                            activo
+                              ? "admin-status-badge--active"
+                              : "admin-status-badge--inactive"
+                          }`}
+                          style={{ whiteSpace: "nowrap" }}
                         >
                           {activo ? "ACTIVO" : "INACTIVO"}
                         </span>
                       </td>
-                      <td style={{ padding: "14px", textAlign: "center" }}>
+                      <td className="admin-td admin-td--center">
                         <div
+                          className="admin-row-actions"
                           style={{
-                            display: "flex",
-                            gap: "8px",
+                            display: "inline-flex",
+                            alignItems: "center",
                             justifyContent: "center",
-                            flexWrap: "wrap",
+                            gap: "8px",
+                            flexWrap: "nowrap",
                           }}
                         >
                           <button
                             type="button"
                             disabled={ocupado}
                             onClick={() => abrirEdicion(u)}
-                            style={{
-                              background: "#1e293b",
-                              color: "#93c5fd",
-                              border: "1px solid #334155",
-                              padding: "6px 10px",
-                              borderRadius: "6px",
-                              cursor: ocupado ? "not-allowed" : "pointer",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                            }}
+                            className="admin-action-btn admin-action-btn--edit"
+                            style={{ whiteSpace: "nowrap" }}
                           >
                             Editar
                           </button>
@@ -1009,16 +1211,8 @@ export default function A_Usuarios() {
                               type="button"
                               disabled={ocupado}
                               onClick={() => abrirSelectorRol(u)}
-                              style={{
-                                background: "#1e293b",
-                                color: "#facc15",
-                                border: "1px solid #334155",
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                cursor: ocupado ? "not-allowed" : "pointer",
-                                fontSize: "11px",
-                                fontWeight: "600",
-                              }}
+                              className="admin-action-btn admin-action-btn--role"
+                              style={{ whiteSpace: "nowrap" }}
                             >
                               Cambiar Rol
                             </button>
@@ -1029,16 +1223,8 @@ export default function A_Usuarios() {
                               type="button"
                               disabled={ocupado}
                               onClick={() => eliminarUsuario(u)}
-                              style={{
-                                background: "#1e293b",
-                                color: "#f87171",
-                                border: "1px solid #334155",
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                cursor: ocupado ? "not-allowed" : "pointer",
-                                fontSize: "11px",
-                                fontWeight: "600",
-                              }}
+                              className="admin-action-btn admin-action-btn--delete"
+                              style={{ whiteSpace: "nowrap" }}
                             >
                               Eliminar
                             </button>

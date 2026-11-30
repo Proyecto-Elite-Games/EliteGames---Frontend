@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useNotifications } from "../context/NotificationsContext";
 
 const SECCIONES = [
   {
@@ -24,6 +25,7 @@ const SECCIONES = [
 
 function Sidebar({ abierto = false }) {
   const location = useLocation();
+  const { pqrsCount } = useNotifications();
 
   const seccionActiva = useMemo(() => {
     const encontrada = SECCIONES.find((seccion) =>
@@ -82,6 +84,14 @@ function Sidebar({ abierto = false }) {
             </div>
           </div>
         ))}
+
+        <NavLink
+          to="/pqrs"
+          className={({ isActive }) => `opcion-nav${isActive ? " activo" : ""}`}
+        >
+          <i className="bi bi-chat-left-text"></i>
+          <span>PQRS ({pqrsCount})</span>
+        </NavLink>
       </div>
     </aside>
   );

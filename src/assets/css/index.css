@@ -1,27 +1,32 @@
-/* ==========================================================
-   KRONOS · index.css
-   Estilos globales mínimos de la aplicación. No compite con
-   Bootstrap ni con panel-base.css / kronos-global.css: solo
-   fija el reset base y el fondo por defecto antes de que el
-   layout del panel tome el control.
-   ========================================================== */
-
-* {
-  box-sizing: border-box;
+.elite-modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) rgba(9, 13, 23, 0.75);
 }
 
-html,
-body,
-#root {
-  min-height: 100vh;
+.elite-modal-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-body {
-  margin: 0;
-  font-family: "Inter", system-ui, sans-serif;
-  background-color: #f3f1ed;
+.elite-modal-scroll::-webkit-scrollbar-track {
+  background: rgba(9, 13, 23, 0.75);
+  border-radius: 999px;
 }
 
-a {
-  color: inherit;
+.elite-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.elite-modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: #00ff66;
+  background-clip: content-box;
+}
+
+.elite-modal-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }

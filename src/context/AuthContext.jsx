@@ -50,6 +50,24 @@ function adaptarPerfil(usuario) {
   };
 }
 
+function notificarCambioCuenta(perfilAdaptado) {
+  if (typeof window === "undefined") return;
+  try {
+    if (perfilAdaptado) {
+      localStorage.setItem("usuario_elite", JSON.stringify(perfilAdaptado));
+    } else {
+      localStorage.removeItem("usuario_elite");
+    }
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+  window.dispatchEvent(
+    new CustomEvent("elitegames:cuenta-cambiada", {
+      detail: { usuario: perfilAdaptado || null },
+    })
+  );
+}
+
 export function AuthProvider({ children }) {
   const [sesion, setSesion] = useState(null);
   const [perfil, setPerfil] = useState(null);
@@ -64,6 +82,7 @@ export function AuthProvider({ children }) {
       access_token: obtenerToken(),
       user: perfilAdaptado,
     });
+    notificarCambioCuenta(perfilAdaptado);
 
     return perfilAdaptado;
   };
@@ -73,6 +92,7 @@ export function AuthProvider({ children }) {
 
     const verificarSesion = async () => {
       if (!obtenerToken()) {
+        notificarCambioCuenta(null);
         if (activo) setCargandoSesion(false);
         return;
       }
@@ -81,6 +101,7 @@ export function AuthProvider({ children }) {
         await cargarPerfil();
       } catch (error) {
         eliminarToken();
+        notificarCambioCuenta(null);
         if (activo) {
           setSesion(null);
           setPerfil(null);
@@ -118,6 +139,7 @@ export function AuthProvider({ children }) {
       eliminarToken();
       setSesion(null);
       setPerfil(null);
+      notificarCambioCuenta(null);
       throw error;
     }
   };
@@ -137,6 +159,7 @@ export function AuthProvider({ children }) {
       eliminarToken();
       setSesion(null);
       setPerfil(null);
+      notificarCambioCuenta(null);
     }
   };
 
